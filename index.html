@@ -198,6 +198,10 @@ h2 { font-family: var(--font-display); font-size: 17px; font-weight: 700; margin
 .sw-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .sw { width: 44px; height: 44px; border-radius: 14px; background: var(--c); border: 3px solid transparent; }
 .sw[aria-pressed="true"] { border-color: var(--fg); }
+.sw.custom { position: relative; display: block; cursor: pointer; background: conic-gradient(#ff4d4d, #ffd23f, #7bd96a, #3ddbd9, #3a86ff, #c77dff, #ff4d4d); }
+.sw.custom.on { background: var(--c); }
+.sw.custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.sw.custom:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .photo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .photo .btns { display: grid; gap: 8px; }
 .photo label.btn { cursor: pointer; }
@@ -394,7 +398,8 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
 (function () {
   var STANDALONE = false; /* true solo en la versión con hosting propio */
   var LS = "mis-gastos-v1";
-  var COLORS = ["#ff7a1a", "#ffb454", "#f2c94c", "#a3e635", "#5bd694", "#4fd1a5", "#4cc9d8", "#5aa9ff", "#b48cff", "#ff6b81", "#ff8fb1", "#9a9189"];
+  var COLORS = ["#ff7a1a", "#ffb454", "#f2c94c", "#a3e635", "#5bd694", "#4fd1a5", "#4cc9d8", "#5aa9ff", "#b48cff", "#ff6b81", "#ff8fb1", "#9a9189",
+    "#ff4d4d", "#e5383b", "#ff5d8f", "#ff85c0", "#d94fd5", "#ff9f1c", "#ffd23f", "#e3b505", "#7bd96a", "#2fb344", "#22a06b", "#2ec4b6", "#3ddbd9", "#00b3d9", "#3a86ff", "#4361ee", "#6c8cff", "#2563eb", "#7b61ff", "#9d4edd", "#c77dff", "#8e5be8", "#c08457", "#8d6e63", "#6b7280", "#e5e0d8"];
   var DEF_ACC = [
     { id: "comida", n: "Comida", k: "e", c: "#ffb454" }, { id: "transporte", n: "Transporte", k: "e", c: "#5aa9ff" },
     { id: "hogar", n: "Hogar", k: "e", c: "#4fd1a5" }, { id: "salud", n: "Salud", k: "e", c: "#ff6b81" },
@@ -1055,7 +1060,8 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     var cands = roots(af.k).filter(function (r) { return r.id !== af.id; });
     $("#ac-pf").hidden = !!(af.id && kids(af.id).length) || (!cands.length && !af.p);
     $("#ac-par").innerHTML = chipsHtml([{ id: "", n: "Ninguna (principal)" }].concat(cands.map(function (r) { return { id: r.id, n: r.n, av: av(r, "s") }; })), af.p || "", "apar");
-    $("#ac-col").innerHTML = COLORS.map(function (c) { return '<button class="sw" style="--c:' + c + '" data-act="acol" data-v="' + c + '" aria-pressed="' + (af.c === c) + '" aria-label="Color ' + c + '"></button>'; }).join("");
+    $("#ac-col").innerHTML = COLORS.map(function (c) { return '<button class="sw" style="--c:' + c + '" data-act="acol" data-v="' + c + '" aria-pressed="' + (af.c === c) + '" aria-label="Color ' + c + '"></button>'; }).join("") +
+      '<label class="sw custom' + (COLORS.indexOf(af.c) < 0 ? " on" : "") + '" style="--c:' + af.c + '" aria-pressed="' + (COLORS.indexOf(af.c) < 0) + '" title="Elegir otro color"><input type="color" id="ac-custom" value="' + af.c + '" aria-label="Elegir otro color"></label>';
     var del = $("#ac-del"); del.hidden = isNew; del.textContent = af.wl ? "Eliminar cuenta" : "Eliminar categoría"; del.removeAttribute("data-armed");
     $("#ac-savebtn").textContent = af.wl ? "Guardar cuenta" : "Guardar categoría";
     if (af.wl) {
@@ -1333,6 +1339,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
   });
   document.addEventListener("change", function (e) {
     var tg = e.target;
+    if (tg.id === "ac-custom") { if (af) { af.c = tg.value; paintAcc(); } return; }
     if (tg.id === "bk-file") { var bf = tg.files && tg.files[0]; if (bf) readBackup(bf); tg.value = ""; return; }
     if (tg.id === "ac-file") {
       var f = tg.files && tg.files[0]; if (!f) return;
@@ -1350,6 +1357,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
   document.addEventListener("input", function (e) {
     var id = e.target.id;
     if (id === "ac-name" && af) paintAcc();
+    else if (id === "ac-custom" && af) { af.c = e.target.value; $("#ac-prev").innerHTML = av({ n: $("#ac-name").value || "?", c: af.c, img: af.img }, "l"); }
     else if (id === "sh-amt" || id === "bud-in" || id === "ac-bal") fmtInput(e.target);
     else if (id === "aj-amt") { fmtInput(e.target); paintAdjDiff(); }
     else if (id === "py-amt") { fmtInput(e.target); paintPayCalc(); }
