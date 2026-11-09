@@ -830,7 +830,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     h += '<div class="sub" style="margin:0">' + (p.ty === "i" ? "Cuota " + (o.i + 1) + " de " + p.cn : "Pago fijo mensual") + ' · ' + esc(a.n) + '</div>';
     h += '<div class="field" style="margin-top:12px"><label for="pe-' + q + '">Monto en ' + p.c + (p.ty === "f" ? " (el último que pagaste)" : "") + '</label><input class="input num" style="font-weight:700;font-size:20px" id="pe-' + q + '" data-pe="' + q + '" inputmode="decimal" autocomplete="off" value="' + (st.a != null ? esc(st.a) : toInputStr(o.a)) + '"></div>';
     h += '<div class="field"><span class="lb">Sale de</span><div class="chips">' + S.wal.map(function (x) { return '<button class="chip withav" data-act="pewal" data-id="' + q + '" data-v="' + esc(x.id) + '" aria-pressed="' + (wal(w).id === x.id) + '">' + av(x, "s") + esc(x.n) + '</button>'; }).join("") + '</div></div>';
-    h += '<div class="err" id="perr-' + q + '" role="alert"></div><div class="pend-act"><button class="btn" data-act="pconf" data-id="' + q + '">Confirmar pago</button><button class="btn ghost" data-act="pskip" data-id="' + q + '">Saltar</button></div></div>';
+    h += '<div class="err" id="perr-' + q + '" role="alert"></div><div class="pend-act"><button class="btn" data-act="pconf" data-id="' + q + '">Confirmar pago</button><button class="btn ghost" data-act="editpay" data-id="' + q + '">Editar</button><button class="btn ghost" data-act="pskip" data-id="' + q + '">Saltar</button></div></div>';
     return h;
   }
   function payCard(p) {
