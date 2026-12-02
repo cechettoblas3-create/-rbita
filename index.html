@@ -373,6 +373,14 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
       <h3 id="py-title">Nuevo pago</h3>
       <button data-act="close-pay" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
+    <div class="card" id="py-now" hidden style="background:var(--surface-2)">
+      <div class="label">Próximo pago</div>
+      <div class="sub" id="py-now-info" style="margin:4px 0 0"></div>
+      <div class="field" style="margin-top:10px"><label for="py-now-amt">Monto que pagaste</label><input class="input num" id="py-now-amt" inputmode="decimal" autocomplete="off"></div>
+      <div class="err" id="py-now-err" role="alert"></div>
+      <button class="btn" data-act="pay-now" style="margin-top:8px">Pagar ahora</button>
+      <div class="hint" style="margin:8px 0 0">Se anota hoy como gasto, con la cuenta que elegiste abajo. El próximo vencimiento pasa al mes siguiente.</div>
+    </div>
     <div class="chips" id="py-type"></div>
     <div class="field"><label for="py-nm">Nombre</label><input class="input" id="py-nm" autocomplete="off" maxlength="40" placeholder="Ej: Teléfono"></div>
     <div class="field"><label for="py-amt" id="py-amt-lb">Monto</label><input class="input big num" id="py-amt" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
@@ -783,8 +791,8 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
   function daysTo(d) { return Math.round((new Date(d + "T00:00:00") - new Date(todayStr() + "T00:00:00")) / 864e5); }
   function payById(id) { return S.pay.filter(function (x) { return x.id === id; })[0]; }
   function byNextDate(a, b) { var x = nextOcc(a), y = nextOcc(b), xa = x ? x.d : "9999", ya = y ? y.d : "9999"; return xa < ya ? -1 : xa > ya ? 1 : 0; }
-  function postPay(p, i, amt, wid) {
-    S.tx.push({ id: uid(), t: "e", a: amt, c: p.c, k: p.k, w: wal(wid).id, n: p.nm, d: occDate(p, i), pay: p.id });
+  function postPay(p, i, amt, wid, date) {
+    S.tx.push({ id: uid(), t: "e", a: amt, c: p.c, k: p.k, w: wal(wid).id, n: p.nm, d: date || occDate(p, i), pay: p.id });
     p.done = i + 1;
     if (p.ty === "f") p.a = amt;
   }
@@ -858,7 +866,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     else h += due.length ? '<div class="mini-empty">No hay más pagos programados.</div>' : '<div class="empty">Cargá tu teléfono, tus datos o una compra en cuotas.<br>Órbita te avisa 3 días antes y registra el gasto el día del vencimiento.</div>';
     if (fin.length) h += '<h2>Terminadas</h2>' + fin.map(payCard).join("");
     h += '<button class="btn ghost" data-act="newpay" style="margin-top:10px">+ Nuevo pago</button>';
-    h += '<p class="hint" style="margin:14px 2px 0">Para un aviso con la app cerrada, abrí un pago y tocá «Agregar al calendario».</p>';
+    h += '<p class="hint" style="margin:14px 2px 0">Tocá un pago para editarlo o pagarlo antes de tiempo. Para un aviso con la app cerrada, abrí un pago y tocá «Agregar al calendario».</p>';
     return h;
   }
   function paintPay() {
@@ -898,6 +906,12 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     $("#py-err").textContent = ""; $("#py-msg").textContent = "";
     var del = $("#py-del"); del.hidden = !p; del.textContent = "Eliminar pago"; del.removeAttribute("data-armed");
     $("#py-cal").hidden = !p;
+    if (p && o && o.d > todayStr()) {
+      $("#py-now").hidden = false;
+      $("#py-now-info").textContent = (p.ty === "i" ? "Cuota " + (o.i + 1) + " de " + p.cn : "Pago fijo") + " · vence el " + fdate(o.d);
+      $("#py-now-amt").value = toInputStr(o.a);
+      $("#py-now-err").textContent = "";
+    } else $("#py-now").hidden = true;
     paintPay();
     $("#scrim-pay").hidden = false;
     if (!p) setTimeout(function () { $("#py-nm").focus(); }, 60);
@@ -1298,6 +1312,13 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
       else { el.setAttribute("data-armed", "1"); el.textContent = "Tocá de nuevo para eliminar"; $("#py-msg").textContent = "Los gastos que ya se registraron se mantienen."; }
     }
     else if (act === "pcal") sendIcs(pf && pf.id ? payById(pf.id) : null);
+    else if (act === "pay-now") {
+      var np = pf && pf.id ? payById(pf.id) : null, no2 = np && nextOcc(np), nv = parseAmt($("#py-now-amt").value);
+      if (!np || !no2) return;
+      if (!(nv > 0)) { $("#py-now-err").textContent = "Ingresá un monto mayor a cero."; return; }
+      postPay(np, no2.i, nv, pf.w, todayStr());
+      delete pe[np.id]; persist(); closePay(); render();
+    }
     else if (act === "ptype") { pf.ty = val; pf.ask = val === "f" ? 1 : 0; paintPay(); }
     else if (act === "pcur") { pf.c = val; paintPay(); }
     else if (act === "pw") { pf.w = val; paintPay(); }
@@ -1360,6 +1381,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     else if (id === "ac-custom" && af) { af.c = e.target.value; $("#ac-prev").innerHTML = av({ n: $("#ac-name").value || "?", c: af.c, img: af.img }, "l"); }
     else if (id === "sh-amt" || id === "bud-in" || id === "ac-bal") fmtInput(e.target);
     else if (id === "aj-amt") { fmtInput(e.target); paintAdjDiff(); }
+    else if (id === "py-now-amt") fmtInput(e.target);
     else if (id === "py-amt") { fmtInput(e.target); paintPayCalc(); }
     else if (id === "py-cn" || id === "py-done") paintPayCalc();
     else if (e.target.getAttribute && e.target.getAttribute("data-pe")) { fmtInput(e.target); var pid = e.target.getAttribute("data-pe"); (pe[pid] = pe[pid] || {}).a = e.target.value; }
