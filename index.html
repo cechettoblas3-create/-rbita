@@ -521,7 +521,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
 
   var S = loadLocal() || seed();
   if (!Array.isArray(S.pay)) S.pay = [];
-  var tab = "home", month = todayStr().slice(0, 7), editBud = null, sync = "local";
+  var tab = "home", month = todayStr().slice(0, 7), editBud = null, sync = "local", sumKind = "e";
   var form = null, af = null, retMove = false;
 
   /* Cuentas */
@@ -619,9 +619,9 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     });
     return b;
   }
-  function byAcc(key) {
+  function byAcc(key, kind) {
     var o = {};
-    inMonth(key).forEach(function (t) { if (t.t === "e") o[t.k] = (o[t.k] || 0) + toBase(t); });
+    inMonth(key).forEach(function (t) { if (t.t === (kind || "e")) o[t.k] = (o[t.k] || 0) + toBase(t); });
     return o;
   }
 
@@ -715,7 +715,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
   }
 
   function vSummary() {
-    var cats = byAcc(month), tot = 0, rows = [];
+    var kind = sumKind, cats = byAcc(month, kind), tot = 0, rows = [];
     var agg = {};
     Object.keys(cats).forEach(function (id) {
       var a = acc(id), r = root(a).id, g = agg[r] || (agg[r] = { v: 0, own: 0, sub: [] });
@@ -729,8 +729,8 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
       rows.push({ a: acc(id), v: g.v, sub: g.sub });
     });
     rows.sort(function (a, b) { return b.v - a.v; });
-    var h = monthBar() + exBanner() + '<section class="card"><div class="label">Gastos por categoría</div><div class="balance num" style="font-size:28px;margin:4px 0 14px">' + money(tot, S.base) + '</div>';
-    if (!rows.length) h += '<div class="hint" style="margin:0">No hay gastos en este mes.</div>';
+    var h = monthBar() + exBanner() + '<div class="chips" style="margin-bottom:12px">' + chipsHtml([{ id: "e", n: "Gastos" }, { id: "i", n: "Ingresos" }], kind, "sumk", function (x) { return x.id === "i" ? "inc" : ""; }) + '</div><section class="card"><div class="label">' + (kind === "i" ? "Ingresos" : "Gastos") + ' por categoría</div><div class="balance num" style="font-size:28px;margin:4px 0 14px' + (kind === "i" ? ";color:var(--pos)" : "") + '">' + money(tot, S.base) + '</div>';
+    if (!rows.length) h += '<div class="hint" style="margin:0">No hay ' + (kind === "i" ? "ingresos" : "gastos") + ' en este mes.</div>';
     rows.forEach(function (r) {
       h += '<div style="margin-bottom:14px"><div class="card-top" style="margin-bottom:6px"><b>' + av(r.a, "s") + '<span style="color:var(--fg);font-size:15px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.a.n) + '</span></b><span class="num">' + money(r.v, S.base) + ' · ' + Math.round(r.v / tot * 100) + '%</span></div><div class="bar"><i style="width:' + (r.v / tot * 100).toFixed(1) + '%;background:' + r.a.c + '"></i></div>' + r.sub.map(function (c) { return '<div class="subrow"><span>' + esc(c.a.n) + '</span><span class="num">' + money(c.v, S.base) + '</span></div>'; }).join("") + '</div>';
     });
@@ -1344,6 +1344,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
       else { el.setAttribute("data-armed", "1"); el.textContent = "Tocá de nuevo para eliminar"; }
     }
     else if (act === "eye") { HIDE = !HIDE; try { localStorage.setItem("orbita-hide", HIDE ? "1" : "0"); } catch (err) {} render(); }
+    else if (act === "sumk") { sumKind = val === "i" ? "i" : "e"; render(); }
     else if (act === "prev") { month = shift(month, -1); render(); }
     else if (act === "next") { month = shift(month, 1); render(); }
     else if (act === "bud") { editBud = editBud === id ? null : id; render(); }
