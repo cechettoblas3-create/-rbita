@@ -641,7 +641,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     return b;
   }
   function walletBal(id) { return walFlow(id, S.tx); }
-  function walletDelta(id, key) { return walFlow(id, inMonth(key).filter(function (t) { return t.t !== "a"; })); }
+  function walletDelta(id, key) { return walFlow(id, inMonth(key).filter(function (t) { return t.t !== "a" && !t.cv; })); }
   function byAcc(key, kind) {
     var o = {};
     inMonth(key).forEach(function (t) { if (t.t === (kind || "e")) o[t.k] = (o[t.k] || 0) + toBase(t); });
