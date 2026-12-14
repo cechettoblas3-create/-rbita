@@ -118,6 +118,7 @@ h2 { font-family: var(--font-display); font-size: 17px; font-weight: 700; margin
 .wal .v { font-family: var(--font-display); font-weight: 700; font-size: 18px; margin-top: 4px; overflow-wrap: anywhere; }
 .wal .v.neg { color: var(--neg); }
 .wal.full { grid-column: 1 / -1; }
+.cu { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface-2); border-radius: 6px; padding: 1px 6px; }
 .mv small .dot { width: 7px; height: 7px; margin-right: 5px; vertical-align: middle; }
 
 .subrow { display: flex; justify-content: space-between; gap: 10px; margin: 6px 0 0 38px; font-size: 13px; color: var(--muted); }
@@ -303,7 +304,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     <div class="field"><label for="sh-amt">Monto</label><input class="input big num" id="sh-amt" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
     <div class="field"><span class="lb">Moneda</span><div class="chips" id="sh-cur"></div></div>
     <div class="field"><span class="lb" id="lb-wal">Cuenta</span><div class="chips" id="sh-wal"></div></div>
-    <div class="field" id="f-to" hidden><span class="lb">Hacia</span><div class="chips" id="sh-to"></div><div class="hint" style="margin:6px 0 0">No cuenta como gasto ni como ingreso.</div></div>
+    <div class="field" id="f-to" hidden><span class="lb">Hacia</span><div class="chips" id="sh-to"></div><div class="hint" style="margin:6px 0 0">No cuenta como gasto ni como ingreso. Solo entre cuentas de la misma moneda. Para cambiar de moneda, tocá la cuenta en Inicio y elegí «Conversión de moneda».</div></div>
     <div class="field" id="f-cat"><span class="lb">Categoría</span><div class="chips" id="sh-cat"></div></div>
     <div class="field" id="f-sub" hidden><span class="lb">Subcategoría (opcional)</span><div class="chips" id="sh-sub"></div></div>
     <div class="field"><label for="sh-date">Fecha</label><input class="input" id="sh-date" type="date"></div>
@@ -326,6 +327,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     <div class="chips" id="ac-kind"></div>
     <div class="field"><label for="ac-name">Nombre</label><input class="input" id="ac-name" autocomplete="off" maxlength="24" placeholder="Ej: Salidas con amigos"></div>
     <div class="field" id="ac-pf" hidden><span class="lb">Dentro de</span><div class="chips" id="ac-par"></div></div>
+    <div class="field" id="ac-curf" hidden><span class="lb">Moneda de la cuenta</span><div class="chips" id="ac-cur"></div><div class="hint" style="margin:6px 0 0">Su saldo se muestra en esta moneda. Los movimientos en otra moneda se convierten con tus cotizaciones.</div></div>
     <div class="field" id="ac-balf" hidden><label for="ac-bal">¿Cuánto tenés ahí hoy? (opcional)</label><input class="input num" id="ac-bal" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
     <div class="field"><span class="lb">Foto</span>
       <div class="photo">
@@ -353,6 +355,24 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
       <h3 id="aj-title">Ajustar saldo</h3>
       <button data-act="close-adj" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
+    <div class="chips" id="aj-tabs" style="margin-bottom:4px"></div>
+    <div id="aj-cv" hidden>
+      <div class="field"><span class="lb">De qué moneda</span><div class="chips" id="cv-from"></div></div>
+      <div class="field"><span class="lb">A qué moneda</span><div class="chips" id="cv-to"></div></div>
+      <div id="cv-wf" class="field" hidden><span class="lb" id="cv-wf-lb">Cuenta que sale</span><div class="chips" id="cv-wfc"></div></div>
+      <div id="cv-wt" class="field" hidden><span class="lb" id="cv-wt-lb">Cuenta que recibe</span><div class="chips" id="cv-wtc"></div></div>
+      <div class="field"><label for="cv-amt" id="cv-amt-lb">Monto que sale</label><input class="input big num" id="cv-amt" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+      <div class="field"><label for="cv-rate" id="cv-rate-lb">Precio de la moneda</label><input class="input num" id="cv-rate" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+      <div class="field"><label for="cv-recv" id="cv-recv-lb">Monto que llega</label><input class="input num" id="cv-recv" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+      <div class="field"><label for="cv-date">Fecha</label><input class="input" id="cv-date" type="date"></div>
+      <div class="field"><label for="cv-note">Nota (opcional)</label><input class="input" id="cv-note" autocomplete="off" placeholder="Ej: dólares en la casa de cambio" maxlength="60"></div>
+      <div class="err" id="cv-err" role="alert"></div>
+      <div style="display:grid;gap:10px;margin-top:6px">
+        <button class="btn" data-act="cv-save">Guardar conversión</button>
+        <button class="btn danger" data-act="cv-del" id="cv-del" hidden>Eliminar conversión</button>
+      </div>
+    </div>
+    <div id="aj-adj">
     <div class="to-line" id="aj-cur"></div>
     <div class="field"><label for="aj-amt">¿Cuánto tenés realmente ahora?</label><input class="input big num" id="aj-amt" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
     <div class="to-line" id="aj-diff" style="margin-top:12px"></div>
@@ -361,7 +381,9 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     <div class="err" id="aj-err" role="alert"></div>
     <div style="display:grid;gap:10px;margin-top:6px">
       <button class="btn" data-act="aj-save">Guardar ajuste</button>
+      <button class="btn ghost" data-act="aj-edit">Editar cuenta (nombre, moneda, logo)</button>
       <button class="btn danger" data-act="aj-del" id="aj-del" hidden>Eliminar ajuste</button>
+    </div>
     </div>
   </div>
 </div>
@@ -484,6 +506,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
       if (!a || !a.id || !a.n) return;
       var o = { id: String(a.id), n: String(a.n).slice(0, 24), c: /^#[0-9a-f]{6}$/i.test(a.c) ? a.c : "#9a9189" };
       if (goodImg(a.img)) o.img = a.img;
+      if (CURS.indexOf(a.cu) >= 0) o.cu = a.cu;
       if (!out.some(function (x) { return x.id === o.id; })) out.push(o);
     });
     return out.length ? out : clone(DEF_WAL);
@@ -593,6 +616,11 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
 
   /* Cálculos */
   function toBase(t) { return t.a * (S.rates[t.c] || 1) / (S.rates[S.base] || 1); }
+  /* Moneda de cada cuenta. Si una cuenta no tiene moneda propia, usa la principal. */
+  function wcur(w) { return w && w.cu && CURS.indexOf(w.cu) >= 0 ? w.cu : S.base; }
+  function wtag(w) { return w.cu && w.cu !== S.base ? " · " + w.cu : ""; }
+  function cvt(a, from, to) { return a * (S.rates[from] || 1) / (S.rates[to] || 1); }
+  function cvLabel(t) { var c2 = t.c2 || t.c; return t.c === S.base && c2 !== S.base ? "Compra de " + c2 : c2 === S.base && t.c !== S.base ? "Venta de " + t.c : "Conversión de moneda"; }
   function money(a, cur) { return SYM[cur] + " " + NF.format(a); }
   function inMonth(key) { return S.tx.filter(function (t) { return t.d.slice(0, 7) === key; }); }
   function totals(key) {
@@ -600,25 +628,20 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     inMonth(key).forEach(function (t) { if (t.t === "t" || t.t === "a") return; var v = toBase(t); if (t.t === "i") i += v; else e += v; });
     return { i: i, e: e };
   }
-  function walletBal(id) {
-    var b = 0;
-    S.tx.forEach(function (t) {
-      var v = toBase(t), from = wal(t.w).id;
-      if (t.t === "t") { if (from === id) b -= v; if (wal(t.w2).id === id) b += v; }
-      else if (from === id) b += t.t === "a" ? v : t.t === "i" ? v : -v;
+  /* Saldo de una cuenta, en la moneda de la cuenta. Cada movimiento se convierte con las cotizaciones. */
+  function walFlow(id, list) {
+    var b = 0, cu = wcur(wal(id));
+    list.forEach(function (t) {
+      var from = wal(t.w).id;
+      if (t.t === "t") {
+        if (from === id) b -= cvt(t.a, t.c, cu);
+        if (wal(t.w2).id === id) b += t.a2 > 0 ? cvt(t.a2, t.c2 || cu, cu) : cvt(t.a, t.c, cu);
+      } else if (from === id) { var v = cvt(t.a, t.c, cu); b += t.t === "e" ? -v : v; }
     });
     return b;
   }
-  function walletDelta(id, key) {
-    var b = 0;
-    inMonth(key).forEach(function (t) {
-      if (t.t === "a") return;
-      var v = toBase(t), from = wal(t.w).id;
-      if (t.t === "t") { if (from === id) b -= v; if (wal(t.w2).id === id) b += v; }
-      else if (from === id) b += t.t === "a" ? v : t.t === "i" ? v : -v;
-    });
-    return b;
-  }
+  function walletBal(id) { return walFlow(id, S.tx); }
+  function walletDelta(id, key) { return walFlow(id, inMonth(key).filter(function (t) { return t.t !== "a"; })); }
   function byAcc(key, kind) {
     var o = {};
     inMonth(key).forEach(function (t) { if (t.t === (kind || "e")) o[t.k] = (o[t.k] || 0) + toBase(t); });
@@ -652,7 +675,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
   }
   function trRow(t) {
     var a = wal(t.w), b = wal(t.w2);
-    return '<button class="row" data-act="edit" data-id="' + esc(t.id) + '"><span class="rmain"><b><i class="dot" style="background:' + a.c + '"></i> ' + a.n + ' → <i class="dot" style="background:' + b.c + '"></i> ' + b.n + '</b><small>' + fdate(t.d) + (t.n ? " · " + esc(t.n) : "") + '</small></span><span class="amt">' + money(t.a, t.c) + '</span></button>';
+    return '<button class="row" data-act="edit" data-id="' + esc(t.id) + '"><span class="rmain"><b><i class="dot" style="background:' + a.c + '"></i> ' + a.n + ' → <i class="dot" style="background:' + b.c + '"></i> ' + b.n + '</b><small>' + fdate(t.d) + (t.cv ? " · " + cvLabel(t) : "") + (t.n ? " · " + esc(t.n) : "") + '</small></span><span class="amt" style="text-align:right">' + money(t.a, t.c) + (t.a2 > 0 ? '<small style="display:block;color:var(--muted);font-weight:600">→ ' + money(t.a2, t.c2 || t.c) + '</small>' : '') + '</span></button>';
   }
   function col(kind, items) {
     var inc = kind === "i";
@@ -679,11 +702,11 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     var h = '<div class="brand"><img alt="" src="data:image/jpeg;base64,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"><b>Órbita</b>' + eyeBtn() + gearBtn() + '</div>' + monthBar() + exBanner() + payBanner();
     h += '<section class="hero"><div class="label">Balance del mes</div><p class="balance num' + (!HIDE && bal < 0 ? " neg" : "") + '">' + (HIDE ? MASK : (bal < 0 ? "-" : "") + money(Math.abs(bal), S.base)) + '</p>';
     h += '<div class="flow"><div class="pos"><div class="t">' + IC.up + 'Ingresos</div><div class="v num">' + money(T.i, S.base) + '</div></div>';
-    h += '<div class="neg"><div class="t">' + IC.down + 'Gastos</div><div class="v num">' + money(T.e, S.base) + '</div></div>' + (hasSav ? '<div class="sav"><div class="t"><i class="dot" style="background:var(--save)"></i>Ahorros del mes</div><div class="v num"' + (sv < 0 ? ' style="color:var(--neg)"' : '') + '>' + (sv > 0 ? "+" : sv < 0 ? "-" : "") + money(Math.abs(sv), S.base) + '</div></div>' : '') + '</div></section>';
+    h += '<div class="neg"><div class="t">' + IC.down + 'Gastos</div><div class="v num">' + money(T.e, S.base) + '</div></div>' + (hasSav ? '<div class="sav"><div class="t"><i class="dot" style="background:var(--save)"></i>Ahorros del mes</div><div class="v num"' + (sv < 0 ? ' style="color:var(--neg)"' : '') + '>' + (sv > 0 ? "+" : sv < 0 ? "-" : "") + money(Math.abs(sv), wcur(wal("ahorros"))) + '</div></div>' : '') + '</div></section>';
     var wl = S.wal.filter(function (w) { return w.id !== "ahorros"; }), ordered = wl.concat(S.wal.filter(function (w) { return w.id === "ahorros"; }));
     h += '<div class="wallets">' + ordered.map(function (w, i) {
       var b = walletBal(w.id), full = w.id === "ahorros" || (i === wl.length - 1 && wl.length % 2 === 1);
-      return '<button class="wal' + (full ? " full" : "") + '" data-act="adj" data-w="' + esc(w.id) + '"><div class="t">' + av(w, "s") + esc(w.n) + '</div><div class="v num' + (!HIDE && b < 0 ? " neg" : "") + '">' + (HIDE ? MASK : (b < 0 ? "-" : "") + money(Math.abs(b), S.base)) + '</div></button>';
+      return '<button class="wal' + (full ? " full" : "") + '" data-act="adj" data-w="' + esc(w.id) + '"><div class="t">' + av(w, "s") + esc(w.n) + (wcur(w) !== S.base ? '<span class="cu">' + wcur(w) + '</span>' : '') + '</div><div class="v num' + (!HIDE && b < 0 ? " neg" : "") + '">' + (HIDE ? MASK : (b < 0 ? "-" : "") + money(Math.abs(b), wcur(w))) + '</div>' + (!HIDE && wcur(w) !== S.base ? '<div class="sub num" style="margin-top:2px">≈ ' + (b < 0 ? "-" : "") + money(Math.abs(cvt(b, wcur(w), S.base)), S.base) + '</div>' : '') + '</button>';
     }).join("") + '</div><div class="hint" style="margin:8px 2px 0">Tocá una cuenta para ajustar su saldo.</div>';
     h += '<div class="cols">' + col("i", items.filter(function (t) { return t.t === "i"; })) + col("e", items.filter(function (t) { return t.t === "e"; })) + '</div>';
     var trs = items.filter(function (t) { return t.t === "t"; });
@@ -758,7 +781,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
   }
   function vSettings() {
     var h = '<div class="month"><h1>Ajustes</h1></div>';
-    h += '<section class="card"><div class="label">Mis cuentas</div><p class="hint" style="margin:6px 0 10px">Tocá una cuenta para cambiar su nombre, su logo o su color, o para borrarla.</p><div class="list">' + S.wal.map(function (w) { return '<button class="row" data-act="editwal" data-id="' + esc(w.id) + '">' + av(w) + '<span class="rmain"><b>' + esc(w.n) + '</b></span>' + IC.chev + '</button>'; }).join("") + '</div><button class="btn ghost" data-act="menu-wal" style="margin-top:14px">+ Nueva cuenta</button></section>';
+    h += '<section class="card"><div class="label">Mis cuentas</div><p class="hint" style="margin:6px 0 10px">Tocá una cuenta para cambiar su nombre, su logo o su color, o para borrarla.</p><div class="list">' + S.wal.map(function (w) { return '<button class="row" data-act="editwal" data-id="' + esc(w.id) + '">' + av(w) + '<span class="rmain"><b>' + esc(w.n) + '</b><small>' + wcur(w) + '</small></span>' + IC.chev + '</button>'; }).join("") + '</div><button class="btn ghost" data-act="menu-wal" style="margin-top:14px">+ Nueva cuenta</button></section>';
     h += '<section class="card"><div class="label">Mis categorías</div><p class="hint" style="margin:6px 0 0">Tocá una categoría para cambiar su nombre, su foto o su color.</p>';
     h += '<div class="grp">Ingresos</div>' + accRows("i") + '<div class="grp">Gastos</div>' + accRows("e");
     h += '<button class="btn ghost" data-act="menu-acc" style="margin-top:14px">+ Nueva categoría</button></section>';
@@ -837,7 +860,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     var h = '<div class="card pend"><div class="card-top"><b>' + av(a, "s") + '<span class="pn">' + esc(p.nm) + '</span></b><span class="when ' + wt.c + '">' + wt.t + '</span></div>';
     h += '<div class="sub" style="margin:0">' + (p.ty === "i" ? "Cuota " + (o.i + 1) + " de " + p.cn : "Pago fijo mensual") + ' · ' + esc(a.n) + '</div>';
     h += '<div class="field" style="margin-top:12px"><label for="pe-' + q + '">Monto en ' + p.c + (p.ty === "f" ? " (el último que pagaste)" : "") + '</label><input class="input num" style="font-weight:700;font-size:20px" id="pe-' + q + '" data-pe="' + q + '" inputmode="decimal" autocomplete="off" value="' + (st.a != null ? esc(st.a) : toInputStr(o.a)) + '"></div>';
-    h += '<div class="field"><span class="lb">Sale de</span><div class="chips">' + S.wal.map(function (x) { return '<button class="chip withav" data-act="pewal" data-id="' + q + '" data-v="' + esc(x.id) + '" aria-pressed="' + (wal(w).id === x.id) + '">' + av(x, "s") + esc(x.n) + '</button>'; }).join("") + '</div></div>';
+    h += '<div class="field"><span class="lb">Sale de</span><div class="chips">' + S.wal.map(function (x) { return '<button class="chip withav" data-act="pewal" data-id="' + q + '" data-v="' + esc(x.id) + '" aria-pressed="' + (wal(w).id === x.id) + '">' + av(x, "s") + esc(x.n + wtag(x)) + '</button>'; }).join("") + '</div></div>';
     h += '<div class="err" id="perr-' + q + '" role="alert"></div><div class="pend-act"><button class="btn" data-act="pconf" data-id="' + q + '">Confirmar pago</button><button class="btn ghost" data-act="editpay" data-id="' + q + '">Editar</button><button class="btn ghost" data-act="pskip" data-id="' + q + '">Saltar</button></div></div>';
     return h;
   }
@@ -879,7 +902,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     $("#py-date-lb").textContent = inst ? "Fecha de la primera cuota" : "Próximo vencimiento";
     $("#py-date-h").textContent = inst ? "Las cuotas siguientes caen el mismo día de cada mes." : "Se repite el mismo día de cada mes.";
     $("#py-cur").innerHTML = chipsHtml(CURS.map(function (c) { return { id: c, n: c }; }), pf.c, "pcur");
-    $("#py-wal").innerHTML = chipsHtml(S.wal.map(function (w) { return { id: w.id, n: w.n, av: av(w, "s") }; }), pf.w, "pw");
+    $("#py-wal").innerHTML = chipsHtml(S.wal.map(function (w) { return { id: w.id, n: w.n + wtag(w), av: av(w, "s") }; }), pf.w, "pw");
     var list = roots("e").map(function (a) { return { id: a.id, n: a.n, av: av(a, "s") }; });
     if (pf.k && !list.some(function (x) { return x.id === pf.k; })) { var cur = acc(pf.k); list.unshift({ id: cur.id, n: cur.n, av: av(cur, "s") }); }
     $("#py-cat").innerHTML = chipsHtml(list, pf.k, "pk");
@@ -896,7 +919,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
   function openPay(id) {
     var p = id ? payById(id) : null, o = p ? nextOcc(p) : null;
     var dw = S.wal.some(function (w) { return w.id === "mp"; }) ? "mp" : S.wal[0].id;
-    pf = p ? { id: p.id, ty: p.ty, c: p.c, w: wal(p.w).id, k: p.k, ask: p.ask } : { id: null, ty: "f", c: S.base, w: dw, k: firstAcc("e"), ask: 1 };
+    pf = p ? { id: p.id, ty: p.ty, c: p.c, w: wal(p.w).id, k: p.k, ask: p.ask } : { id: null, ty: "f", c: wcur(wal(dw)), w: dw, k: firstAcc("e"), ask: 1 };
     pf.d0 = p ? (p.ty === "i" ? p.d : (o ? o.d : p.d)) : todayStr();
     $("#py-nm").value = p ? p.nm : "";
     $("#py-amt").value = p ? toInputStr(p.ty === "i" ? p.tt : p.a) : "";
@@ -978,7 +1001,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
   }
   function paintSheet() {
     $("#sh-type").innerHTML = chipsHtml([{ id: "e", n: "Gasto" }, { id: "i", n: "Ingreso" }, { id: "t", n: "Pasar plata" }], form.t, "ftype", function (x) { return x.id === "i" ? "inc" : ""; });
-    $("#sh-wal").innerHTML = chipsHtml(S.wal.map(function (w) { return { id: w.id, n: w.n, av: av(w, "s") }; }), form.w, "fwal");
+    $("#sh-wal").innerHTML = chipsHtml(S.wal.map(function (w) { return { id: w.id, n: w.n + wtag(w), av: av(w, "s") }; }), form.w, "fwal");
     $("#sh-cur").innerHTML = chipsHtml(CURS.map(function (c) { return { id: c, n: c }; }), form.c, "fcur");
     var rk = form.k ? root(acc(form.k)).id : null;
     var list = roots(form.t).map(function (a) { return { id: a.id, n: a.n, av: av(a, "s") }; });
@@ -989,8 +1012,9 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     var tr = form.t === "t";
     $("#f-cat").hidden = tr; $("#f-to").hidden = !tr; $("#lb-wal").textContent = tr ? "Desde" : "Cuenta";
     if (tr) {
-      if (!form.w2 || form.w2 === form.w) form.w2 = otherWallet(form.w);
-      $("#sh-to").innerHTML = chipsHtml(S.wal.filter(function (w) { return w.id !== form.w; }).map(function (w) { return { id: w.id, n: w.n, av: av(w, "s") }; }), form.w2, "fto");
+      var tos = S.wal.filter(function (w) { return w.id !== form.w && (wcur(w) === wcur(wal(form.w)) || (form.id && w.id === form.w2)); });
+      if (!tos.some(function (w) { return w.id === form.w2; })) form.w2 = tos.length ? tos[0].id : null;
+      $("#sh-to").innerHTML = tos.length ? chipsHtml(tos.map(function (w) { return { id: w.id, n: w.n + wtag(w), av: av(w, "s") }; }), form.w2, "fto") : '<div class="hint" style="margin:0">No tenés otra cuenta en ' + wcur(wal(form.w)) + '.</div>';
     }
     if (!form.id) $("#sh-title").textContent = tr ? "Pasar plata" : form.t === "i" ? "Nuevo ingreso" : "Nuevo gasto";
   }
@@ -998,7 +1022,8 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
   function openSheet(id, type) {
     var t = id ? S.tx.filter(function (x) { return x.id === id; })[0] : null;
     if (t && t.t === "a") { openAdj(t.w, t.id); return; }
-    form = t ? { id: t.id, t: t.t === "i" ? "i" : t.t === "t" ? "t" : "e", c: t.c, k: t.k || null, w: wal(t.w).id, w2: t.t === "t" ? wal(t.w2).id : null } : { id: null, t: type || "e", c: S.base, k: firstAcc(type || "e"), w: wal(lastW).id, w2: null };
+    if (t && t.cv) { openConv(t.w, t.id); return; }
+    form = t ? { id: t.id, t: t.t === "i" ? "i" : t.t === "t" ? "t" : "e", c: t.c, k: t.k || null, w: wal(t.w).id, w2: t.t === "t" ? wal(t.w2).id : null } : { id: null, t: type || "e", c: wcur(wal(lastW)), k: firstAcc(type || "e"), w: wal(lastW).id, w2: null };
     $("#sh-title").textContent = t ? "Editar movimiento" : (form.t === "i" ? "Nuevo ingreso" : "Nuevo gasto");
     $("#sh-amt").value = t ? toInputStr(t.a) : "";
     $("#sh-date").value = t ? t.d : todayStr();
@@ -1042,6 +1067,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     if (!(a > 0)) { $("#sh-err").textContent = "Ingresá un monto mayor a cero."; return; }
     if (form.t !== "t" && !form.k) { $("#sh-err").textContent = "Elegí una categoría o creá una nueva."; return; }
     if (form.t === "t" && S.wal.length < 2) { $("#sh-err").textContent = "Necesitás al menos dos cuentas para pasar plata."; return; }
+    if (form.t === "t" && !form.w2) { $("#sh-err").textContent = "No tenés otra cuenta en esa moneda. Para cambiar de moneda, tocá la cuenta en Inicio y elegí Conversión de moneda."; return; }
     var obj = { t: form.t, a: a, c: form.c, k: form.t === "t" ? "" : form.k, w: form.w, w2: form.t === "t" ? form.w2 : undefined, n: $("#sh-note").value.trim(), d: d };
     if (form.id) {
       S.tx = S.tx.map(function (x) { return x.id === form.id ? Object.assign({}, x, obj) : x; });
@@ -1084,6 +1110,8 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
       del.textContent = nu ? "Eliminar cuenta y sus " + nu + " movimiento" + (nu === 1 ? "" : "s") : "Eliminar cuenta";
     }
     $("#ac-balf").hidden = !(af.wl && isNew);
+    $("#ac-curf").hidden = !af.wl;
+    if (af.wl) $("#ac-cur").innerHTML = chipsHtml(CURS.map(function (c) { return { id: c, n: c }; }), af.cu || S.base, "acur");
   }
   function openAcc(id, kind, fromMove, parent) {
     var a = id ? S.acc.filter(function (x) { return x.id === id; })[0] : null;
@@ -1109,7 +1137,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
   }
   function openWal(id) {
     var a = id ? S.wal.filter(function (x) { return x.id === id; })[0] : null;
-    af = a ? { wl: true, id: a.id, k: "e", c: a.c, img: a.img || null, p: null } : { wl: true, id: null, k: "e", c: COLORS[(S.wal.length + 3) % COLORS.length], img: null, p: null };
+    af = a ? { wl: true, id: a.id, k: "e", c: a.c, img: a.img || null, p: null, cu: a.cu || null } : { wl: true, id: null, k: "e", c: COLORS[(S.wal.length + 3) % COLORS.length], img: null, p: null, cu: null };
     retMove = false;
     $("#ac-title").textContent = a ? "Editar cuenta" : "Nueva cuenta";
     $("#ac-name").value = a ? a.n : "";
@@ -1124,12 +1152,12 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
   function saveWal(n) {
     var id = af.id, bal = parseAmt($("#ac-bal").value), o;
     if (id) {
-      S.wal = S.wal.map(function (a) { if (a.id !== id) return a; var q = { id: a.id, n: n, c: af.c }; if (af.img) q.img = af.img; return q; });
+      S.wal = S.wal.map(function (a) { if (a.id !== id) return a; var q = { id: a.id, n: n, c: af.c }; if (af.img) q.img = af.img; if (af.cu) q.cu = af.cu; return q; });
     } else {
       id = uid();
-      o = { id: id, n: n, c: af.c }; if (af.img) o.img = af.img;
+      o = { id: id, n: n, c: af.c }; if (af.img) o.img = af.img; if (af.cu) o.cu = af.cu;
       S.wal.push(o);
-      if (bal > 0) { S.tx.push({ id: uid(), t: "a", a: Math.round(bal * 100) / 100, c: S.base, k: "", w: id, n: "Saldo inicial", d: todayStr() }); persist(); }
+      if (bal > 0) { S.tx.push({ id: uid(), t: "a", a: Math.round(bal * 100) / 100, c: af.cu || S.base, k: "", w: id, n: "Saldo inicial", d: todayStr() }); persist(); }
     }
     persist("acc"); closeAcc(); render();
   }
@@ -1175,23 +1203,23 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
 
   /* Ajuste de saldo */
   var aj = null;
-  function plainMoney(v) { return (v < 0 ? "-" : "") + money(Math.abs(v), S.base); }
+  function plainMoney(v, cur) { return (v < 0 ? "-" : "") + money(Math.abs(v), cur || S.base); }
   function adjTx() { return aj && aj.id ? S.tx.filter(function (x) { return x.id === aj.id; })[0] : null; }
   function adjBase() {
     var r = walletBal(aj.w), t = adjTx();
-    return t ? r - toBase(t) : r;
+    return t ? r - cvt(t.a, t.c, wcur(wal(aj.w))) : r;
   }
   function paintAdjDiff() {
     var real = parseAmt($("#aj-amt").value), el = $("#aj-diff");
     if (!(real >= 0)) { el.textContent = "Escribí cuánto tenés realmente en esta cuenta."; return; }
     var d = Math.round((real - adjBase()) * 100) / 100;
-    el.textContent = d === 0 ? "Ya coincide con lo que muestra la app." : "Ajuste: " + (d > 0 ? "+" : "-") + money(Math.abs(d), S.base) + ". No cuenta como ingreso ni como gasto.";
+    el.textContent = d === 0 ? "Ya coincide con lo que muestra la app." : "Ajuste: " + (d > 0 ? "+" : "-") + money(Math.abs(d), wcur(wal(aj.w))) + ". No cuenta como ingreso ni como gasto.";
   }
   function openAdj(w, id) {
-    aj = { w: w, id: id || null };
+    aj = { w: w, id: id || null, mode: "adj" };
     var t = adjTx(), wl = wal(w);
     $("#aj-title").textContent = (t ? "Editar ajuste · " : "Ajustar saldo · ") + wl.n;
-    $("#aj-cur").textContent = "La app muestra: " + plainMoney(adjBase());
+    $("#aj-cur").textContent = "La app muestra: " + plainMoney(adjBase(), wcur(wl));
     var cur = walletBal(w);
     $("#aj-amt").value = t && cur >= 0 ? toInputStr(Math.round(cur * 100) / 100) : "";
     $("#aj-date").value = t ? t.d : todayStr();
@@ -1200,7 +1228,76 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     var del = $("#aj-del"); del.hidden = !t; del.textContent = "Eliminar ajuste"; del.removeAttribute("data-armed");
     paintAdjDiff();
     $("#scrim-adj").hidden = false;
+    ajTabs();
     if (!t) setTimeout(function () { $("#aj-amt").focus(); }, 60);
+  }
+  /* Conversión de moneda: compra o venta de moneda entre dos cuentas, con el monto que llega. */
+  function ajTabs() {
+    var edit = !!(aj.id || aj.cid), el = $("#aj-tabs");
+    el.hidden = edit;
+    el.innerHTML = edit ? "" : chipsHtml([{ id: "adj", n: "Ajustar saldo" }, { id: "cv", n: "Conversión de moneda" }], aj.mode, "ajtab");
+    $("#aj-adj").hidden = aj.mode !== "adj"; $("#aj-cv").hidden = aj.mode !== "cv";
+    $("#aj-title").textContent = aj.mode === "cv" ? (aj.cid ? "Editar conversión" : "Conversión de moneda") : (adjTx() ? "Editar ajuste · " : "Ajustar saldo · ") + wal(aj.w).n;
+  }
+  function cvAccts(c) { return S.wal.filter(function (x) { return wcur(x) === c; }); }
+  function cvWallet(c, pref) { var l = cvAccts(c); return (l.filter(function (x) { return x.id === pref; })[0] || l[0] || {}).id || null; }
+  function cvUnit() { return aj.fc === S.base ? [aj.tc, aj.fc] : aj.tc === S.base ? [aj.fc, aj.tc] : [aj.tc, aj.fc]; }
+  function cvRecv(a, r) { return cvUnit()[0] === aj.tc ? a / r : a * r; }
+  function cvRateOf(a, rv) { return cvUnit()[0] === aj.tc ? a / rv : rv / a; }
+  function cvAuto() { var u = cvUnit(); $("#cv-rate").value = toInputStr(Math.round(cvt(1, u[0], u[1]) * 100) / 100); }
+  function paintCvRecv() {
+    var a = parseAmt($("#cv-amt").value), r = parseAmt($("#cv-rate").value);
+    $("#cv-recv").value = a > 0 && r > 0 ? toInputStr(Math.round(cvRecv(a, r) * 100) / 100) : "";
+  }
+  function paintCv() {
+    var cs = CURS.map(function (c) { return { id: c, n: c }; });
+    $("#cv-from").innerHTML = chipsHtml(cs, aj.fc, "cvfrom");
+    $("#cv-to").innerHTML = chipsHtml(cs.filter(function (c) { return c.id !== aj.fc; }), aj.tc, "cvto");
+    var u = cvUnit();
+    $("#cv-amt-lb").textContent = "Monto que sale (" + aj.fc + ")";
+    $("#cv-recv-lb").textContent = "Monto que llega (" + aj.tc + ")";
+    $("#cv-rate-lb").textContent = "Precio de la moneda: 1 " + u[0] + " = ? " + u[1];
+    var lf = cvAccts(aj.fc), lt = cvAccts(aj.tc);
+    $("#cv-wf").hidden = lf.length < 2; $("#cv-wt").hidden = lt.length < 2;
+    $("#cv-wfc").innerHTML = chipsHtml(lf.map(function (w) { return { id: w.id, n: w.n, av: av(w, "s") }; }), aj.from, "cvwf");
+    $("#cv-wtc").innerHTML = chipsHtml(lt.map(function (w) { return { id: w.id, n: w.n, av: av(w, "s") }; }), aj.to, "cvwt");
+    $("#cv-err").textContent = lf.length && lt.length ? "" : "";
+  }
+  function cvSetCur(fc, tc) {
+    aj.fc = fc; aj.tc = tc === fc ? CURS.filter(function (c) { return c !== fc; })[0] : tc;
+    aj.from = cvWallet(aj.fc, aj.from); aj.to = cvWallet(aj.tc, aj.to);
+    cvAuto(); paintCv(); paintCvRecv();
+  }
+  function openConv(w, cid) {
+    var t = cid ? S.tx.filter(function (x) { return x.id === cid; })[0] : null, src = wal(t ? t.w : w);
+    aj = { w: w, id: null, mode: "cv", cid: t ? t.id : null, from: src.id, to: t ? wal(t.w2).id : null };
+    aj.fc = t ? t.c : wcur(src); aj.tc = t ? (t.c2 || wcur(wal(t.w2))) : CURS.filter(function (c) { return c !== aj.fc; })[0];
+    if (!t) { aj.to = cvWallet(aj.tc, null); }
+    $("#cv-amt").value = t ? toInputStr(t.a) : "";
+    $("#cv-date").value = t ? t.d : todayStr();
+    $("#cv-note").value = t ? t.n : "";
+    $("#cv-err").textContent = "";
+    var del = $("#cv-del"); del.hidden = !t; del.textContent = "Eliminar conversión"; del.removeAttribute("data-armed");
+    $("#scrim-adj").hidden = false;
+    ajTabs();
+    if (t && t.a2 > 0) { $("#cv-rate").value = toInputStr(Math.round(cvRateOf(t.a, t.a2) * 100) / 100); $("#cv-recv").value = toInputStr(t.a2); paintCv(); }
+    else { cvAuto(); paintCv(); paintCvRecv(); }
+    if (!t) setTimeout(function () { $("#cv-amt").focus(); }, 60);
+  }
+  function saveCv() {
+    var s = aj.fc, c2 = aj.tc, a = parseAmt($("#cv-amt").value), r = parseAmt($("#cv-recv").value), err = $("#cv-err");
+    if (s === c2) { err.textContent = "Elegí dos monedas distintas."; return; }
+    if (!(a > 0)) { err.textContent = "Ingresá cuánto sale."; return; }
+    if (!(r > 0)) { err.textContent = "Ingresá el precio o cuánto llega."; return; }
+    var fw = aj.from, tw = aj.to, made = false;
+    function mk(cu) { var o = { id: uid(), n: "Efectivo " + cu, c: (S.wal[0] && S.wal[0].c) || "#f97316", cu: cu }; S.wal.push(o); made = true; return o.id; }
+    if (!fw) fw = mk(s);
+    if (!tw) tw = mk(c2);
+    var obj = { t: "t", a: a, c: s, a2: r, c2: c2, cv: 1, k: "", w: fw, w2: tw, n: $("#cv-note").value.trim(), d: $("#cv-date").value || todayStr() };
+    if (aj.cid) S.tx = S.tx.map(function (x) { return x.id === aj.cid ? Object.assign({}, x, obj) : x; });
+    else { obj.id = uid(); S.tx.push(obj); }
+    month = obj.d.slice(0, 7);
+    persist(made ? "acc" : undefined); closeAdj(); render();
   }
   function closeAdj() { $("#scrim-adj").hidden = true; aj = null; }
   function saveAdj() {
@@ -1208,9 +1305,9 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     if (!(real >= 0)) { $("#aj-err").textContent = "Escribí cuánto tenés realmente en esta cuenta."; return; }
     var d = Math.round((real - adjBase()) * 100) / 100;
     if (d === 0) { $("#aj-err").textContent = "Ya coincide con lo que muestra la app, no hay nada que ajustar."; return; }
-    var date = $("#aj-date").value || todayStr(), note = $("#aj-note").value.trim() || "Ajuste de saldo";
-    if (aj.id) S.tx = S.tx.map(function (x) { return x.id === aj.id ? Object.assign({}, x, { a: d, c: S.base, d: date, n: note }) : x; });
-    else S.tx.push({ id: uid(), t: "a", a: d, c: S.base, k: "", w: aj.w, n: note, d: date });
+    var date = $("#aj-date").value || todayStr(), note = $("#aj-note").value.trim() || "Ajuste de saldo", wc = wcur(wal(aj.w));
+    if (aj.id) S.tx = S.tx.map(function (x) { return x.id === aj.id ? Object.assign({}, x, { a: d, c: wc, d: date, n: note }) : x; });
+    else S.tx.push({ id: uid(), t: "a", a: d, c: wc, k: "", w: aj.w, n: note, d: date });
     month = date.slice(0, 7);
     persist(); closeAdj(); render();
   }
@@ -1279,7 +1376,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     else if (act === "ftype") { form.t = val; form.k = firstAcc(val); paintSheet(); }
     else if (act === "fcur") { form.c = val; paintSheet(); }
     else if (act === "fcat") { form.k = val; paintSheet(); }
-    else if (act === "fwal") { form.w = val; paintSheet(); }
+    else if (act === "fwal") { form.w = val; if (!form.id) form.c = wcur(wal(val)); paintSheet(); }
     else if (act === "fto") { form.w2 = val; paintSheet(); }
     else if (act === "fsub") { form.k = form.k === val ? root(acc(val)).id : val; paintSheet(); }
     else if (act === "newsub") openAcc(null, form.t, true, form.k ? root(acc(form.k)).id : null);
@@ -1300,6 +1397,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     else if (act === "akind") { af.k = val; af.p = null; paintAcc(); }
     else if (act === "apar") { af.p = val || null; paintAcc(); }
     else if (act === "acol") { af.c = val; paintAcc(); }
+    else if (act === "acur") { af.cu = val; paintAcc(); }
     else if (act === "ac-nophoto") { af.img = null; $("#ac-file").value = ""; paintAcc(); }
     else if (act === "bk-export") exportBackup();
     else if (act === "bk-confirm") { if (pendingBackup) { S = pendingBackup; pendingBackup = null; persist(); persist("acc"); render(); } }
@@ -1321,7 +1419,7 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     }
     else if (act === "ptype") { pf.ty = val; pf.ask = val === "f" ? 1 : 0; paintPay(); }
     else if (act === "pcur") { pf.c = val; paintPay(); }
-    else if (act === "pw") { pf.w = val; paintPay(); }
+    else if (act === "pw") { pf.w = val; if (!pf.id) pf.c = wcur(wal(val)); paintPay(); }
     else if (act === "pk") { pf.k = val; paintPay(); }
     else if (act === "pask") { pf.ask = val === "1" ? 1 : 0; paintPay(); }
     else if (act === "pewal") { (pe[id] = pe[id] || {}).w = val; render(); }
@@ -1338,6 +1436,17 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     }
     else if (act === "adj") openAdj(el.getAttribute("data-w"), null);
     else if (act === "close-adj") closeAdj();
+    else if (act === "aj-edit") { var wid = aj && aj.w; closeAdj(); if (wid) openWal(wid); }
+    else if (act === "ajtab") { if (val === "cv") openConv(aj.w, null); else openAdj(aj.w, null); }
+    else if (act === "cvfrom") cvSetCur(val, aj.tc);
+    else if (act === "cvto") cvSetCur(aj.fc, val);
+    else if (act === "cvwf") { aj.from = val; paintCv(); }
+    else if (act === "cvwt") { aj.to = val; paintCv(); }
+    else if (act === "cv-save") saveCv();
+    else if (act === "cv-del") {
+      if (el.getAttribute("data-armed")) { var cd = aj.cid; S.tx = S.tx.filter(function (x) { return x.id !== cd; }); persist(); closeAdj(); render(); }
+      else { el.setAttribute("data-armed", "1"); el.textContent = "Tocá de nuevo para eliminar"; }
+    }
     else if (act === "aj-save") saveAdj();
     else if (act === "aj-del") {
       if (el.getAttribute("data-armed")) { var aid = aj.id; S.tx = S.tx.filter(function (x) { return x.id !== aid; }); persist(); closeAdj(); render(); }
@@ -1382,6 +1491,9 @@ nav .in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns
     else if (id === "ac-custom" && af) { af.c = e.target.value; $("#ac-prev").innerHTML = av({ n: $("#ac-name").value || "?", c: af.c, img: af.img }, "l"); }
     else if (id === "sh-amt" || id === "bud-in" || id === "ac-bal") fmtInput(e.target);
     else if (id === "aj-amt") { fmtInput(e.target); paintAdjDiff(); }
+    else if (id === "cv-amt") { fmtInput(e.target); if (aj) paintCvRecv(); }
+    else if (id === "cv-rate") { fmtInput(e.target); if (aj) paintCvRecv(); }
+    else if (id === "cv-recv") { fmtInput(e.target); if (aj) { var aa = parseAmt($("#cv-amt").value), rr = parseAmt(e.target.value); if (aa > 0 && rr > 0) $("#cv-rate").value = toInputStr(Math.round(cvRateOf(aa, rr) * 100) / 100); } }
     else if (id === "py-now-amt") fmtInput(e.target);
     else if (id === "py-amt") { fmtInput(e.target); paintPayCalc(); }
     else if (id === "py-cn" || id === "py-done") paintPayCalc();
